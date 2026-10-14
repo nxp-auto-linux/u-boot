@@ -41,6 +41,9 @@
 #define XPCS_AN_NAME_FMT		"xpcs%d_an"
 #define XPCS_AN_NAME_LEN		sizeof(XPCS_AN_NAME_FMT)
 
+#define XPCS_SPEED_NAME_FMT		"xpcs%d_speed"
+#define XPCS_SPEED_NAME_LEN		sizeof(XPCS_SPEED_NAME_FMT)
+
 #define ETH_ALIAS_FMT			"ethernet%d"
 
 #define PFENG_EMACS_COUNT		3 /* S32G has 3 PFEs */
@@ -1079,6 +1082,7 @@ static int set_xpcs_config_sgmii(struct dts_node *root, int serdes_id,
 	const char *sgmii_mode = phy_string_for_interface(PHY_INTERFACE_MODE_SGMII);
 	int speed = s32_serdes_get_xpcs_speed_from_hwconfig(serdes_id, xpcs_id);
 	char xpcs_an[XPCS_AN_NAME_LEN];
+	char xpcs_speed[XPCS_SPEED_NAME_LEN];
 
 	/* Disable XPCS node if speed is invalid. This can only happen when
 	 * XPCS is missing from hwconfig or there is some config error.
@@ -1195,6 +1199,15 @@ static int set_xpcs_config_sgmii(struct dts_node *root, int serdes_id,
 
 	sprintf(xpcs_an, XPCS_AN_NAME_FMT, xpcs_id);
 	node_set_prop_u32(&node, xpcs_an, autoneg);
+
+	/* Export the per-lane speed as well. The SerDes driver needs it to
+	 * pick the correct PLL (MPLLA for 1G, MPLLB for 2G5) and to set
+	 * EN_2_5G_MODE per lane. The subsystem mode does not encode the lane
+	 * speed and the XPCS cannot detect it, so it has to be declared here.
+	 */
+	sprintf(xpcs_speed, XPCS_SPEED_NAME_FMT, xpcs_id);
+	if (speed > 0)
+		node_set_prop_u32(&node, xpcs_speed, (u32)speed);
 
 exit:
 	if (ret)
